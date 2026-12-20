@@ -1,0 +1,406 @@
+\documentclass[12pt,a4paper,titlepage]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage[latvian]{babel}
+\usepackage[a4paper,left=30mm,right=20mm,top=20mm,bottom=20mm]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{float}
+
+\addto\captionslatvian{\renewcommand{\figurename}{att.}}
+
+\begin{document}
+\sloppy
+
+\title{Rīgas Tehniskā universitāte\\
+Studiju kurss BM0175 «Python izmantošana inženiertehnisku uzdevumu analīzei, simulācijai un vizualizācijai»\\[2cm]
+\textbf{KURSA DARBS}\\[0.5cm]
+\textbf{Oberbeka iekārta: inerces momenta noteikšana un analīze ar Python}\\[0.5cm]
+Laboratorijas darbs 1.5 «Rotācijas kustības pētīšana ar Oberbeka iekārtu»}
+\author{Mihails Demidenoks, Kārlis Vancāns}
+\date{Rīga, 2026}
+\maketitle
+
+\tableofcontents
+\newpage
+
+\section{Ievads}
+
+Darba pamatā ir fizikas laboratorijas darbs 1.5 «Rotācijas kustības pētīšana ar Oberbeka iekārtu». Laboratorijas darbā inerces momentu aprēķina ar rokām pēc vienas formulas. Šajā kursa darbā mērījumu apstrāde veikta ar Python, un tas ļāva paplašināt analīzi.
+
+Darba mērķis ir, izmantojot Oberbeka iekārtas mērījumus, noteikt iekārtas inerces momentu un tā atkarību no atsvaru novietojuma, novērtēt mērījumu kļūdas un noteikt, kurš mērījums visvairāk ietekmē rezultāta precizitāti.
+
+Pētījuma jautājumi:
+\begin{enumerate}
+  \item Kāds ir sistēmas inerces moments $I_0$ un tā kļūda? Vai kļūda, kas aprēķināta ar parciālajiem atvasinājumiem, sakrīt ar Monte Karlo metodes rezultātu?
+  \item Kā inerces moments $I$ ir atkarīgs no atsvaru attāluma $R$ līdz asij? Vai izpildās Šteinera teorēma, tas ir, vai $I = f(R^2)$ ir taisne?
+  \item Kurš mērījums visvairāk ietekmē rezultāta kļūdu?
+\end{enumerate}
+Papildus izveidota animācija, kas parāda, kā atsvaru novietojums maina rotācijas kustību.
+
+\section{Eksperimenta iekārta un nosacījumi}
+
+Oberbeka iekārta (\ref{fig:shema}~att.) sastāv no skriemeļa ar rādiusu $r$, uz kura uztīta aukla. Auklas galā piesiets atsvars ar masu $m_0$, kas krīt no augstuma $h$ un griež krustveida stieņus. Uz stieņiem simetriski var novietot četrus vienādus atsvarus ar masu $m$ attālumā $R$ no rotācijas ass. Mēra laiku $t$, kurā atsvars noiet augstumu $h$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.35\textwidth]{atteli/0_shema.png}
+\caption{Oberbeka iekārtas matemātiskais modelis: skriemelis ar rādiusu $r$, krītošais atsvars $m_0$, stieņu atsvari attālumā $R$ no ass (no laboratorijas darba apraksta \cite{lab}).}
+\label{fig:shema}
+\end{figure}
+
+Izmantotie mērinstrumenti un iekārtas parametri ir apkopoti \ref{tab:instrumenti}~tabulā. Laiku katrā sērijā mērīja $N = 5$ reizes. Augstums $h$, skriemeļa diametrs $d$ un attālums $R$ mērīti vienu reizi.
+
+\begin{table}[H]
+\centering
+\caption{Mērinstrumenti un konstantes (fails data/konstantes.csv).}
+\label{tab:instrumenti}
+\begin{tabular}{llp{6.5cm}}
+\hline
+Lielums & Vērtība & Mērinstruments, pamatkļūda \\
+\hline
+Krišanas augstums $h$ & $419{,}0$ mm & Oberbeka iekārtas lineāls, iedaļa 1 mm, $\delta h = 0{,}5$ mm \\
+Skriemeļa diametrs $d$ & $87{,}60$ mm & bīdmērs, $\delta d = 0{,}05$ mm; $r = d/2 = 43{,}80$ mm \\
+Krišanas laiks $t$ & - & digitālais hronometrs, $\delta t = 0{,}001$ s \\
+Attālums $R$ & - & lineāls, $\delta R = 0{,}5$ mm \\
+Krītošā atsvara masa $m_0$ & $94{,}69$ g & $53 + 41{,}69$ g, kļūda protokolā nav dota \\
+Brīvās krišanas paātrinājums $g$ & $9{,}81\ \mathrm{m/s^2}$ & precīzs \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Teorētiskās sakarības}
+
+\subsection{Laboratorijas darba modelis}
+
+Formulas ņemtas no laboratorijas darba apraksta \cite{lab}. Krītošā atsvara kustību apraksta Ņūtona 2. likums. Auklas sastiepuma spēks ir $F = m_0(g-a)$, un tas rada griezes momentu. Rotācijas dinamikas pamatvienādojums:
+\begin{equation}
+  M = F r = I\varepsilon .
+  \label{eq:dinamika}
+\end{equation}
+Leņķiskā un lineārā paātrinājuma sakarība un vienmērīgi paātrināta kustība no miera stāvokļa:
+\begin{equation}
+  \varepsilon = \frac{a}{r}, \label{eq:eps}
+\end{equation}
+\begin{equation}
+  a = \frac{2h}{t^2}. \label{eq:a}
+\end{equation}
+No \eqref{eq:dinamika}-\eqref{eq:a} iegūst inerces momentu:
+\begin{equation}
+  I = m_0 r^2\left(\frac{g t^2}{2h} - 1\right). \label{eq:I}
+\end{equation}
+Ja uz stieņiem atsvaru nav, \eqref{eq:I} dod sistēmas inerces momentu $I_0$. Ja uz stieņiem ir četri vienādi atsvari, viena atsvara inerces moments ir
+\begin{equation}
+  I_k = \frac{I - I_0}{4}. \label{eq:Ik}
+\end{equation}
+
+\subsection{Šteinera teorēma}
+
+Katra atsvara inerces moments pret rotācijas asi ir tā paša inerces moments $I_c$ pret asi caur masas centru plus $mR^2$:
+\begin{equation}
+  I(R) = I_0 + 4\left(I_c + mR^2\right). \label{eq:steiners}
+\end{equation}
+Tātad $I$ ir lineāra funkcija no $R^2$ ar slīpumu $4m$. Atsvaru uzskata par cilindru ar rādiusu $\rho$ un garumu $L$, kura ass ir perpendikulāra rotācijas asij: $I_c = m\left(\rho^2/4 + L^2/12\right)$.
+
+\subsection{Pieņēmumi}
+
+\begin{enumerate}
+  \item Aukla ir bezmasas un neizstiepjama, tā neslīd pa skriemeli; auklas biezums netiek ņemts vērā.
+  \item Gaisa pretestība ir niecīga.
+  \item Skriemelis rotē bez berzes.
+  \item Atsvars sāk kustību no miera stāvokļa, kustība ir vienmērīgi paātrināta.
+  \item Visi četri atsvari ir vienādi un novietoti simetriski.
+  \item $g$ un $m_0$ uzskata par precīziem.
+\end{enumerate}
+
+\section{Aprēķinu metodika}
+
+Kļūdu aprēķins atbilst materiālam «Mērījumu rezultātu matemātiskās apstrādes pamati» \cite{apstr}. Visas kļūdas noteiktas pie ticamības varbūtības $\beta = 0{,}95$.
+
+\subsection{Tiešo mērījumu kļūdas}
+
+Katrā sērijā laika vidējā vērtība un vidējā kvadrātiskā kļūda:
+\begin{equation}
+  t_\mathrm{vid} = \frac{1}{N}\sum_{i=1}^{N} t_i, \qquad
+  s_t = \sqrt{\frac{\sum_{i=1}^{N}(t_i - t_\mathrm{vid})^2}{N(N-1)}} . \label{eq:vid}
+\end{equation}
+Gadījuma kļūda ($t_\beta(5) = 2{,}78$ ir Stjūdenta koeficients) un mērinstrumenta kļūda ($t_\beta(\infty) = 1{,}96$):
+\begin{equation}
+  \Delta t_s = s_t\, t_\beta(N), \qquad \Delta t_\delta = \frac{\delta t}{3}\, t_\beta(\infty). \label{eq:dt}
+\end{equation}
+Galīgā kļūda $\Delta t$ ir lielākā no abām, ja tās atšķiras vismaz 3 reizes, citādi $\Delta t = \sqrt{\Delta t_s^2 + \Delta t_\delta^2}$. Visās sērijās $\Delta t_s \gg \Delta t_\delta$, tāpēc $\Delta t = \Delta t_s$. Vienreiz mērītajiem lielumiem kļūda ir mērinstrumenta pamatkļūda: $\Delta h = 0{,}5$ mm, $\Delta r = 0{,}05$ mm, $\Delta R = 0{,}5$ mm.
+
+\subsection{Netiešo mērījumu kļūdas}
+
+Inerces momenta kļūdu aprēķina ar parciālās atvasināšanas paņēmienu:
+\begin{equation}
+  \Delta I = \sqrt{\left(\frac{\partial I}{\partial t}\Delta t\right)^2
+  + \left(\frac{\partial I}{\partial h}\Delta h\right)^2
+  + \left(\frac{\partial I}{\partial r}\Delta r\right)^2}, \label{eq:dI}
+\end{equation}
+\[
+  \frac{\partial I}{\partial t} = \frac{m_0 r^2 g t}{h}, \qquad
+  \frac{\partial I}{\partial h} = -\frac{m_0 r^2 g t^2}{2h^2}, \qquad
+  \frac{\partial I}{\partial r} = 2 m_0 r\left(\frac{g t^2}{2h} - 1\right).
+\]
+Relatīvā kļūda $\varepsilon = \Delta I / I \cdot 100\,\%$. Rezultātu pieraksta formā $x = (x_\mathrm{vid} \pm \Delta x)$, kļūdu noapaļojot līdz diviem zīmīgajiem cipariem.
+
+\subsection{Monte Karlo metode}
+
+Papildu pārbaudei $I_0$ kļūdu novērtē arī ar Monte Karlo metodi: $100\,000$ reižu nejauši izvēlas $t$, $h$ un $r$ no normālā sadalījuma ar standartnovirzi $\Delta x/2$ un katru reizi aprēķina $I_0$ pēc \eqref{eq:I}. Kļūda ir puse no 95\,\% intervāla (2,5. un 97,5. procentile).
+
+\subsection{Regresija}
+
+Šteinera teorēmas pārbaudei punktiem ar $R > 0$ ar mazāko kvadrātu metodi aprēķina taisni $I = kR^2 + b$. No slīpuma iegūst atsvara masu $m = k/4$ \eqref{eq:steiners}. Punkts $R = 0$ taisnē netiek iekļauts, jo tam nav locekļa $4I_c$.
+
+\section{Eksperimentālie dati}
+
+\subsection{Laboratorijas darba mērījumi}
+
+Laboratorijas darbā izmērītas divas sērijas ar $m_0 = 94{,}69$ g (\ref{tab:merijumi}~tabula, fails data/merijumi.csv).
+
+\begin{table}[H]
+\centering
+\caption{Laboratorijas darbā izmērītie krišanas laiki.}
+\label{tab:merijumi}
+\begin{tabular}{ccccccc}
+\hline
+$m_0$, g & $R$, cm & $t_1$, s & $t_2$, s & $t_3$, s & $t_4$, s & $t_5$, s \\
+\hline
+94{,}69 & 0{,}0 & 1{,}116 & 1{,}125 & 1{,}122 & 1{,}110 & 1{,}116 \\
+94{,}69 & 14{,}3 & 2{,}198 & 2{,}164 & 2{,}197 & 2{,}162 & 2{,}224 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Testa dati}
+
+Ar divām sērijām nevar pārbaudīt Šteinera taisni. Tāpēc programmas pārbaudei izveidoti testa dati: sērijas ar $R = 6{,}3$-$12{,}3$ cm, otrā masa $m_0 = 147{,}69$ g un atsvara parametri ($m = 90{,}5$ g, $\rho = 19{,}0$ mm, $L = 30{,}0$ mm). Tie ir atsevišķos failos data/testa\_merijumi.csv un data/testa\_konstantes.csv.
+
+\section{Python aprēķinu apraksts}
+
+Programma sastāv no diviem failiem:
+\begin{itemize}
+  \item oberbeka\_funkcijas.py - funkcijas: CSV failu nolasīšana, tiešo mērījumu apstrāde \eqref{eq:vid}-\eqref{eq:dt}, inerces moments \eqref{eq:I}, \eqref{eq:Ik}, kļūda \eqref{eq:dI}, atsvara $I_c$ Šteinera teorēmai \eqref{eq:steiners};
+  \item oberbeka.ipynb - galvenais Jupyter Notebook, kas izsauc funkcijas, veido grafikus un animāciju un pats sastāda rezultātu kopsavilkumu.
+\end{itemize}
+
+Izmantotās bibliotēkas: NumPy (masīvi, np.polyfit regresijai, nejaušie skaitļi Monte Karlo metodei), Matplotlib (grafiki un FuncAnimation animācija, GIF saglabāšana ar Pillow), csv un pathlib (failu ievade un izvade).
+
+Notebook sadaļas:
+\begin{enumerate}
+  \setcounter{enumi}{-1}
+  \item datu failu izvēle (lietotājs ievada failu nosaukumus vai izmanto noklusētos);
+  \item datu nolasīšana un pārbaude (assert, ka $t > 0$, $m_0 > 0$);
+  \item laika mērījumu statistika katrai sērijai;
+  \item 1. jautājums: $I_0$ un kļūda, Monte Karlo metode;
+  \item 2. jautājums: $I(R)$, $I_k(R)$, Šteinera teorēma;
+  \item 3. jautājums: lielumu ieguldījums kļūdā;
+  \item animācija;
+  \item rezultātu pārbaude;
+  \item rezultāti un secinājumi (saglabāti failā results/rezultati\_un\_secinajumi.md).
+\end{enumerate}
+Visi dati tiek nolasīti no CSV failiem, nevis ievadīti kodā. Rezultāti tiek saglabāti mapē results/: tabula inerces\_momenti.csv, grafiki plots/ un animācija animations/.
+
+\section{Rezultāti}
+
+\subsection{Laika mērījumi un sistēmas inerces moments $I_0$}
+
+Laika vidējās vērtības un kļūdas visām sērijām ir \ref{tab:rezultati}~tabulā. Sistēmas inerces moments pēc reālajiem mērījumiem:
+\[
+  t_0 = (1{,}1178 \pm 0{,}0073)\ \mathrm{s}, \qquad
+  I_0 = (2{,}475 \pm 0{,}035)\cdot 10^{-3}\,\mathrm{kg\cdot m^2}, \quad \varepsilon = 1{,}4\,\% \text{ pie } \beta = 0{,}95 .
+\]
+
+Ar Monte Karlo metodi iegūta kļūda $\Delta I_0 = 0{,}0343\cdot 10^{-3}\,\mathrm{kg\cdot m^2}$, ar parciālajiem atvasinājumiem $0{,}0352\cdot 10^{-3}\,\mathrm{kg\cdot m^2}$. Atšķirība ir 2,3\,\%, tātad abas metodes saskan (\ref{fig:mk}~att.). Monte Karlo sadalījums ir simetrisks, jo kļūdas ir mazas un formula \eqref{eq:I} šajā intervālā ir gandrīz lineāra.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{atteli/1_I0_montekarlo.png}
+\caption{$I_0$ sadalījums, kas iegūts ar Monte Karlo metodi ($100\,000$ simulāciju). Melnās raustītās līnijas - Monte Karlo 95\,\% intervāls, sarkanās līnijas - $I_0 \pm \Delta I_0$ pēc \eqref{eq:dI}.}
+\label{fig:mk}
+\end{figure}
+
+\subsection{Inerces momenta atkarība no atsvaru novietojuma}
+
+\begin{table}[H]
+\centering
+\caption{Krišanas laiks, sistēmas inerces moments $I$ un viena atsvara inerces moments $I_k$ ($\beta = 0{,}95$). \textsuperscript{T} - testa dati.}
+\label{tab:rezultati}
+\begin{tabular}{ccccc}
+\hline
+$m_0$, g & $R$, cm & $t$, s & $I$, $10^{-3}\,\mathrm{kg\cdot m^2}$ & $I_k$, $10^{-3}\,\mathrm{kg\cdot m^2}$ \\
+\hline
+94{,}69 & 0{,}0 & $1{,}1178 \pm 0{,}0073$ & $2{,}475 \pm 0{,}035$ & - \\
+94{,}69\textsuperscript{T} & 6{,}3 & $1{,}403 \pm 0{,}012$ & $4{,}003 \pm 0{,}072$ & $0{,}382 \pm 0{,}020$ \\
+94{,}69\textsuperscript{T} & 8{,}3 & $1{,}585 \pm 0{,}022$ & $5{,}16 \pm 0{,}15$ & $0{,}671 \pm 0{,}038$ \\
+94{,}69\textsuperscript{T} & 10{,}3 & $1{,}7786 \pm 0{,}0082$ & $6{,}546 \pm 0{,}064$ & $1{,}018 \pm 0{,}018$ \\
+94{,}69\textsuperscript{T} & 12{,}3 & $2{,}001 \pm 0{,}015$ & $8{,}33 \pm 0{,}13$ & $1{,}464 \pm 0{,}033$ \\
+94{,}69 & 14{,}3 & $2{,}189 \pm 0{,}032$ & $10{,}01 \pm 0{,}30$ & $1{,}883 \pm 0{,}076$ \\
+\hline
+147{,}69\textsuperscript{T} & 0{,}0 & $0{,}905 \pm 0{,}012$ & $2{,}434 \pm 0{,}074$ & - \\
+147{,}69\textsuperscript{T} & 6{,}3 & $1{,}126 \pm 0{,}010$ & $3{,}919 \pm 0{,}077$ & $0{,}371 \pm 0{,}027$ \\
+147{,}69\textsuperscript{T} & 8{,}3 & $1{,}2702 \pm 0{,}0067$ & $5{,}068 \pm 0{,}058$ & $0{,}658 \pm 0{,}024$ \\
+147{,}69\textsuperscript{T} & 10{,}3 & $1{,}425 \pm 0{,}016$ & $6{,}45 \pm 0{,}16$ & $1{,}005 \pm 0{,}043$ \\
+147{,}69\textsuperscript{T} & 12{,}3 & $1{,}581 \pm 0{,}013$ & $8{,}01 \pm 0{,}13$ & $1{,}393 \pm 0{,}038$ \\
+147{,}69\textsuperscript{T} & 14{,}3 & $1{,}776 \pm 0{,}019$ & $10{,}18 \pm 0{,}22$ & $1{,}937 \pm 0{,}059$ \\
+\hline
+\end{tabular}
+\end{table}
+
+Reālajos mērījumos atsvari attālumā $R = 14{,}3$ cm palielina inerces momentu no $2{,}475\cdot 10^{-3}$ līdz $10{,}01\cdot 10^{-3}\,\mathrm{kg\cdot m^2}$, tas ir, aptuveni 4 reizes, un krišanas laiku gandrīz 2 reizes (\ref{fig:tR}~att.).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{atteli/2a_laiks_no_R.png}
+\caption{Vidējais krišanas laiks atkarībā no atsvaru attāluma $R$ ar kļūdām $\Delta t$. Punkti $R = 0$ un $R = 14{,}3$ cm pie $m_0 = 94{,}69$ g ir reālie mērījumi, pārējie - testa dati.}
+\label{fig:tR}
+\end{figure}
+
+Šteinera teorēmas pārbaude (\ref{fig:IR2}~att.): punktiem ar $R > 0$ iegūtas taisnes
+\[
+  m_0 = 94{,}69 \text{ g:}\quad I = 0{,}3671\,R^2 + 2{,}621\cdot 10^{-3}, \quad R^2_{\text{det}} = 0{,}9980;
+\]
+\[
+  m_0 = 147{,}69 \text{ g:}\quad I = 0{,}3757\,R^2 + 2{,}440\cdot 10^{-3}, \quad R^2_{\text{det}} = 0{,}9992,
+\]
+kur $I$ ir $\mathrm{kg\cdot m^2}$, $R$ ir metros un $R^2_{\text{det}}$ ir determinācijas koeficients. No slīpuma atsvara masa ir $m = 91{,}8$ g un $93{,}9$ g. Testa konstantēs dotā masa ir $90{,}5$ g, atšķirība ir 1,4\,\% un 3,8\,\%. Sakarība ir lineāra, kā paredz \eqref{eq:steiners}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{atteli/2b_I_no_R2.png}
+\caption{Inerces moments atkarībā no $R^2$ un regresijas taisnes (punkti ar $R > 0$).}
+\label{fig:IR2}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{atteli/2c_Ik_no_R.png}
+\caption{Viena atsvara inerces moments $I_k$ atkarībā no $R$ (laboratorijas darba 3. uzdevums) un līkne $I_k = I_c + mR^2$ pēc Šteinera teorēmas.}
+\label{fig:IkR}
+\end{figure}
+
+\subsection{Mērījumu ieguldījums kļūdā}
+
+Reālo mērījumu $I_0$ kļūdā laiks $t$ dod 96,6\,\% no $(\Delta I_0)^2$, augstums $h$ - 0,8\,\%, rādiuss $r$ - 2,6\,\% (\ref{fig:ieguldijums}~att.). $R$ formulā \eqref{eq:I} neietilpst.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{atteli/3_kludu_ieguldijums.png}
+\caption{Katra lieluma ieguldījums $(\Delta I_0)^2$, reālie mērījumi $m_0 = 94{,}69$ g, $R = 0$.}
+\label{fig:ieguldijums}
+\end{figure}
+
+\subsection{Animācija}
+
+Animācija (results/animations/oberbeka\_animacija.gif) parāda divus gadījumus ar vienu $m_0 = 94{,}69$ g: bez atsvariem ($R = 0$) un ar atsvariem $R = 14{,}3$ cm, tas ir, abas reāli izmērītās sērijas. Kreisajā pusē ir stieņi no augšas, labajā - krītošā atsvara augstums atkarībā no laika. Kustība aprēķināta no izmērītā vidējā laika: $a = 2h/t^2$ \eqref{eq:a}, ceļš $s = at^2/2$, pagrieziena leņķis $\varphi = s/r$ \eqref{eq:eps}. Animācija ir palēnināta 2 reizes.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{atteli/anim_1.png}
+
+a) $t = 0{,}62$ s
+
+\vspace{4pt}
+\includegraphics[width=0.85\textwidth]{atteli/anim_2.png}
+
+b) $t = 1{,}25$ s: atsvars bez stieņu atsvariem jau nokritis ($t_0 = 1{,}118$ s)
+\caption{Animācijas kadri. Ar atsvariem (sarkanie punkti) inerces moments ir lielāks, tāpēc stieņi griežas lēnāk un atsvars krīt ilgāk.}
+\label{fig:anim}
+\end{figure}
+
+\section{Rezultātu analīze un pārbaude}
+
+\subsection{Kas liek ticēt, ka rezultāts ir korekts}
+
+\begin{enumerate}
+  \item Python iegūtais $I_0$ sakrīt ar laboratorijas darba rokas aprēķinu ($2{,}475\cdot 10^{-3}\,\mathrm{kg\cdot m^2}$).
+  \item Kļūda pēc \eqref{eq:dI} un Monte Karlo kļūda atšķiras tikai par 2,3\,\%.
+  \item Visi rezultāti atbilst teorētiski sagaidāmajam: $t$ un $I$ palielinās ar $R$, $I(R^2)$ ir taisne.
+\end{enumerate}
+
+\subsection{Kļūdu cēloņi}
+
+\begin{itemize}
+  \item \textbf{Laika mērījums} dod lielāko daļu kļūdas. Laika izkliedi rada atsvara atlaišanas brīdis un hronometra ieslēgšana un izslēgšana.
+  \item $h$ un $r$ kļūdas ietekme ir neliela (kopā 3,4\,\% no $(\Delta I_0)^2$).
+\end{itemize}
+
+\subsection{Programmas ierobežojumi}
+
+\begin{itemize}
+  \item Tāpat kā laboratorijas darbā, berze, auklas masa, biezums un gaisa pretestība netiek ņemti vērā.
+  \item $m_0$ un $g$ uzskata par precīziem.
+  \item $I_c$ aprēķinam atsvaru uzskata par viengabalainu cilindru.
+  \item Šteinera taisnei vajag vismaz divas sērijas ar $R > 0$.
+  \item Masu $m_0$, kurai nav sērijas ar $R = 0$, programma neizmanto.
+  \item Reālie dati ir tikai divas sērijas, tāpēc 2. jautājuma skaitliskie rezultāti iegūti ar testa datiem.
+\end{itemize}
+
+\section{Secinājumi}
+
+\textbf{Par rezultātiem}
+\begin{enumerate}
+  \item Oberbeka iekārtas inerces moments bez atsvariem ir $I_0 = (2{,}475 \pm 0{,}035)\cdot 10^{-3}\,\mathrm{kg\cdot m^2}$, $\varepsilon = 1{,}4\,\%$ pie $\beta = 0{,}95$.
+  \item Kļūdas novērtējums ar parciālajiem atvasinājumiem un ar Monte Karlo metodi saskan (atšķirība 2,3\,\%).
+  \item Atsvari attālumā $R = 14{,}3$ cm palielina inerces momentu aptuveni 4 reizes, kas atbilst Šteinera teorēmai: inerces moments pieaug proporcionāli $R^2$.
+  \item Lielāko daļu kļūdas (96,6\,\%) dod laika mērījums. Precizitāti visvairāk uzlabotu vairāk atkārtotu mērījumu vai automātiska laika mērīšana, nevis precīzāks lineāls vai bīdmērs.
+\end{enumerate}
+
+\textbf{Par skaitlisko aprēķinu pielietojumu}
+\begin{enumerate}
+  \item Python ļāva apstrādāt visas sērijas ar vienu programmu un pārrēķināt visus rezultātus, nomainot tikai datu failu.
+  \item Ar Python bija iespējams novērtēt kļūdu divos neatkarīgos veidos un pārbaudīt, ka tie saskan.
+  \item Ar Python var ātri parādīt, kurš mērījums dod lielāko kļūdu, un saprast, ko uzlabot nākamajos mērījumos.
+\end{enumerate}
+
+\begin{thebibliography}{9}
+\bibitem{lab} Laboratorijas darbs Nr.~1.5 «Rotācijas kustības pētīšana ar Oberbeka iekārtu». RTU. (Fails report/avoti/Oberbeka\_iekarta\_1.pdf.)
+\bibitem{apstr} Mērījumu rezultātu matemātiskās apstrādes pamati. RTU. (Fails report/avoti/Matem\_apstr1.pdf.)
+\bibitem{vadl} BM0175 - Kursa darba vadlīnijas. RTU, 2026.
+\end{thebibliography}
+
+\appendix
+\section{Testa dati}
+\label{app:testa}
+
+\begin{table}[H]
+\centering
+\caption{Testa krišanas laiki.}
+\label{tab:testa}
+\begin{tabular}{ccccccc}
+\hline
+$m_0$, g & $R$, cm & $t_1$, s & $t_2$, s & $t_3$, s & $t_4$, s & $t_5$, s \\
+\hline
+94{,}69 & 6{,}3 & 1{,}391 & 1{,}397 & 1{,}412 & 1{,}401 & 1{,}413 \\
+94{,}69 & 8{,}3 & 1{,}590 & 1{,}562 & 1{,}593 & 1{,}572 & 1{,}606 \\
+94{,}69 & 10{,}3 & 1{,}786 & 1{,}768 & 1{,}779 & 1{,}779 & 1{,}781 \\
+94{,}69 & 12{,}3 & 2{,}010 & 1{,}997 & 2{,}015 & 1{,}998 & 1{,}985 \\
+147{,}69 & 0{,}0 & 0{,}895 & 0{,}895 & 0{,}908 & 0{,}911 & 0{,}917 \\
+147{,}69 & 6{,}3 & 1{,}127 & 1{,}134 & 1{,}126 & 1{,}129 & 1{,}112 \\
+147{,}69 & 8{,}3 & 1{,}276 & 1{,}262 & 1{,}268 & 1{,}273 & 1{,}272 \\
+147{,}69 & 10{,}3 & 1{,}408 & 1{,}441 & 1{,}432 & 1{,}429 & 1{,}416 \\
+147{,}69 & 12{,}3 & 1{,}571 & 1{,}570 & 1{,}588 & 1{,}593 & 1{,}582 \\
+147{,}69 & 14{,}3 & 1{,}794 & 1{,}772 & 1{,}782 & 1{,}781 & 1{,}753 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Testa konstantes.}
+\begin{tabular}{lll}
+\hline
+Lielums & Vērtība & Piezīme \\
+\hline
+$m_0$ (otrā masa) & $147{,}69$ g & $94{,}69 + 53$ g \\
+Atsvara masa $m$ & $90{,}5 \pm 0{,}1$ g & viens atsvars uz stieņa \\
+Atsvara rādiuss $\rho$ & $19{,}00 \pm 0{,}05$ mm & cilindrs \\
+Atsvara garums $L$ & $30{,}00 \pm 0{,}05$ mm & cilindrs \\
+\hline
+\end{tabular}
+\end{table}
+
+\end{document}

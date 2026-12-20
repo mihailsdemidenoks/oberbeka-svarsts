@@ -1,0 +1,8 @@
+lielums,vertiba,kluda,merviens,piezime
+h,419.0,0.5,mm,"45,8 - 3,9 cm; Oberbeka lineals, iedala 1 mm"
+d_skriemelis,87.60,0.05,mm,"r = d/2 = 43,80 mm; bidmers, iedala 0,05 mm"
+m0_1,94.69,0,g,"53 + 41,69 g; kluda protokola nav dota"
+delta_t,0.001,,s,"digitals hronometrs, pedeja decimalzime"
+delta_R,0.5,,mm,lineals
+g,9.81,0,m/s^2,
+beta,0.95,,,ticamibas varbutiba

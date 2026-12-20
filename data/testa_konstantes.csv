@@ -1,0 +1,5 @@
+lielums,vertiba,kluda,merviens,piezime
+m0_2,147.69,0,g,m0_1 + 53 g papildu atsvars
+m_atsvars,90.5,0.1,g,viena atsvara uz stiena masa
+atsvars_rho,19.0,0.05,mm,atsvara cilindra radiuss
+atsvars_L,30.0,0.05,mm,atsvara cilindra garums

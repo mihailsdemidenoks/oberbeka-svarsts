@@ -1,0 +1,6 @@
+# Python 3.12 (conda vide bm0175)
+numpy>=1.26
+matplotlib>=3.8
+pillow>=10.0
+ipython>=8.0
+jupyterlab>=4.0
